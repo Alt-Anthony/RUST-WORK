@@ -1,11 +1,13 @@
+use std::io::{self, Write};
+
 fn main() {
-    println!("¡Hola, mundo!");
+    // --- AQUÍ VA TU CÓDIGO ACTUAL ---
+    println!("Hola desde Rust!");
+    // --------------------------------
 
-    let nombre = "Ana";
-    let puntos = sumar(10, 5);
-    println!("{nombre} tiene {puntos} puntos.");
-}
-
-fn sumar(a: i32, b: i32) -> i32 {
-    a + b
+    // Pausa para que no se cierre la ventana al hacer doble clic
+    print!("\nPresiona Enter para salir...");
+    io::stdout().flush().unwrap();
+    let mut entrada = String::new();
+    io::stdin().read_line(&mut entrada).unwrap();
 }
