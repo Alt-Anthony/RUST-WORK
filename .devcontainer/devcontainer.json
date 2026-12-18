@@ -1,0 +1,20 @@
+{
+  "name": "Rust - Validador CPE SUNAT",
+  "image": "mcr.microsoft.com/devcontainers/rust:latest",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Validador CPE SUNAT",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "cp -n .env.example .env || true",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml"
+      ]
+    }
+  }
+}

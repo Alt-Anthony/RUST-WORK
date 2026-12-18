@@ -1,0 +1,4 @@
+/target
+.env
+*.csv
+!ejemplo_facturas.csv
