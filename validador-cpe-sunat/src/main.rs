@@ -38,7 +38,7 @@ async fn main() {
         .route("/api/validar-archivo", post(validar_archivo))
         .with_state(state);
 
-    let addr = format!("127.0.0.1:{port}");
+    let addr = format!("0.0.0.0:{port}");
     println!("Validador CPE SUNAT corriendo en http://{addr}");
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
@@ -104,7 +104,7 @@ async fn validar_archivo(
                 facturas.push(result);
             }
         } else if filename.ends_with(".xlsx") {
-            if let Ok(mut wb): Result<Xlsx<_>, _> = open_workbook_from_rs(Cursor::new(bytes)) {
+            if let Ok(mut wb) = open_workbook_from_rs::<Xlsx<_>, _>(Cursor::new(bytes)) {
                 if let Some(Ok(range)) = wb.worksheet_range_at(0) {
                     for row in range.rows().skip(1) {
                         if row.len() >= 5 {
