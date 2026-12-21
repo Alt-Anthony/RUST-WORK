@@ -9,9 +9,10 @@ use axum::{
     Router,
 };
 use calamine::{open_workbook_from_rs, Reader, Xlsx};
+use chrono::{Duration, NaiveDate};
 use models::{FacturaInput, Proveedor, ResultadoValidacion};
 use reqwest::Client;
-use std::{env, fs, io::Cursor, sync::Arc};
+use std::{collections::HashMap, env, fs, io::Cursor, sync::Arc};
 
 struct AppState {
     client: Client,
@@ -33,7 +34,10 @@ async fn main() {
     let app = Router::new()
         .route("/", get(servir_ui))
         .route("/api/config", get(obtener_config))
-        .route("/api/proveedores", get(listar_proveedores).post(guardar_proveedor))
+        .route(
+            "/api/proveedores",
+            get(listar_proveedores).post(guardar_proveedor),
+        )
         .route("/api/validar", post(validar_individual))
         .route("/api/validar-archivo", post(validar_archivo))
         .with_state(state);
@@ -69,7 +73,10 @@ async fn guardar_proveedor(Json(nuevo): Json<Proveedor>) -> impl IntoResponse {
     let mut list: Vec<Proveedor> = serde_json::from_str(&content).unwrap_or_default();
     list.retain(|p| p.ruc != nuevo.ruc);
     list.push(nuevo);
-    let _ = fs::write("proveedores.json", serde_json::to_string_pretty(&list).unwrap());
+    let _ = fs::write(
+        "proveedores.json",
+        serde_json::to_string_pretty(&list).unwrap(),
+    );
     (StatusCode::OK, Json(list)).into_response()
 }
 
@@ -90,7 +97,6 @@ async fn validar_archivo(
     mut multipart: Multipart,
 ) -> impl IntoResponse {
     let mut facturas: Vec<FacturaInput> = Vec::new();
-
     while let Some(field) = multipart.next_field().await.unwrap_or(None) {
         let filename = field.file_name().unwrap_or("").to_lowercase();
         let bytes = match field.bytes().await {
@@ -113,7 +119,7 @@ async fn validar_archivo(
                                 nombre_emisor: None,
                                 serie: row[1].to_string().trim().to_string(),
                                 numero: row[2].to_string().trim().to_string(),
-                                fecha_emision: row[3].to_string().trim().to_string(),
+                                fecha_emision: formatear_fecha_excel(&row[3].to_string()),
                                 monto: row[4].to_string().replace(',', "").parse().unwrap_or(0.0),
                             });
                         }
@@ -135,13 +141,21 @@ async fn validar_archivo(
         Ok(t) => t,
         Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e).into_response(),
     };
+    let prov_content = fs::read_to_string("proveedores.json").unwrap_or_else(|_| "[]".into());
+    let prov_map: HashMap<String, String> = serde_json::from_str::<Vec<Proveedor>>(&prov_content)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| (p.ruc, p.nombre))
+        .collect();
 
     let mut resultados: Vec<ResultadoValidacion> = Vec::new();
-    for f in &facturas {
-        let res = sunat::consultar_factura(&state.client, &token, &state.ruc_receptor, f).await;
+    for mut f in facturas {
+        if f.nombre_emisor.is_none() {
+            f.nombre_emisor = prov_map.get(&f.ruc_emisor).cloned();
+        }
+        let res = sunat::consultar_factura(&state.client, &token, &state.ruc_receptor, &f).await;
         resultados.push(res);
     }
-
     // Genera CSV de salida automáticamente
     let mut wtr = csv::Writer::from_writer(vec![]);
     for r in &resultados {
@@ -161,4 +175,18 @@ async fn validar_archivo(
         csv_data,
     )
         .into_response()
+}
+
+fn formatear_fecha_excel(valor: &str) -> String {
+    let s = valor.trim();
+    if s.contains('/') {
+        return s.to_string();
+    }
+    if let Ok(serial) = s.parse::<f64>() {
+        if let Some(base) = NaiveDate::from_ymd_opt(1899, 12, 30) {
+            let fecha = base + Duration::days(serial.trunc() as i64);
+            return fecha.format("%d/%m/%Y").to_string();
+        }
+    }
+    s.to_string()
 }

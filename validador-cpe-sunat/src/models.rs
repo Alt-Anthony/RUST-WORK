@@ -53,7 +53,6 @@ pub struct SunatConsultaRequest {
 
 #[derive(Debug, Deserialize)]
 pub struct SunatConsultaResponse {
-    pub success: bool,
     pub message: Option<String>,
     pub data: Option<SunatData>,
 }

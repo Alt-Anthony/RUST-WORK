@@ -1,25 +1,102 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <title>Validador CPE SUNAT</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 24px; color: #222; }
-    .card { background: #fff; max-width: 820px; margin: 0 auto 20px; border-radius: 6px; border: 1px solid #1d6fa5; overflow: hidden; }
-    .card-header { background: #1d6fa5; color: #fff; padding: 12px 16px; font-weight: bold; }
-    .card-body { padding: 16px; }
-    .row { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; }
-    label { width: 220px; font-weight: bold; font-size: 13px; }
-    input, select { padding: 7px 10px; border: 1px solid #bbb; border-radius: 4px; flex: 1; }
-    button { background: #1d6fa5; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
-    button.sec { background: #d9534f; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-    th { background: #eef4f8; }
-    .ok { color: #1b7e3c; font-weight: bold; }
-    .err { color: #c9302c; font-weight: bold; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 24px;
+      color: #222;
+    }
+
+    .card {
+      background: #fff;
+      max-width: 820px;
+      margin: 0 auto 20px;
+      border-radius: 6px;
+      border: 1px solid #1d6fa5;
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: #1d6fa5;
+      color: #fff;
+      padding: 12px 16px;
+      font-weight: bold;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    label {
+      width: 220px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    input,
+    select {
+      padding: 7px 10px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      flex: 1;
+    }
+
+    button {
+      background: #1d6fa5;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button.sec {
+      background: #d9534f;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+
+    th {
+      background: #eef4f8;
+    }
+
+    .ok {
+      color: #1b7e3c;
+      font-weight: bold;
+    }
+
+    .err {
+      color: #c9302c;
+      font-weight: bold;
+    }
   </style>
 </head>
+
 <body>
   <div class="card">
     <div class="card-header">Consulta Individual de Validez CPE (API SUNAT)</div>
@@ -45,7 +122,7 @@
       </div>
       <div class="row">
         <label>Fecha de Emisión*</label>
-        <input id="fecha" placeholder="dd/mm/aaaa" />
+        <input id="fecha" maxlength="10" placeholder="dd/mm/aaaa" inputmode="numeric" />
       </div>
       <div class="row">
         <label>Importe Total*</label>
@@ -53,7 +130,16 @@
       </div>
       <button onclick="validarUno()">Buscar / Validar</button>
       <table id="tabla">
-        <thead><tr><th>Emisor</th><th>Comprobante</th><th>Fecha</th><th>Monto</th><th>Estado SUNAT</th><th>Obs.</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Emisor</th>
+            <th>Comprobante</th>
+            <th>Fecha</th>
+            <th>Monto</th>
+            <th>Estado SUNAT</th>
+            <th>Obs.</th>
+          </tr>
+        </thead>
         <tbody></tbody>
       </table>
     </div>
@@ -62,7 +148,8 @@
   <div class="card">
     <div class="card-header">Validación Masiva por Excel (.xlsx) o CSV</div>
     <div class="card-body">
-      <p style="font-size:13px;margin-top:0">Columnas requeridas: <code>ruc_emisor, serie, numero, fecha_emision, monto</code></p>
+      <p style="font-size:13px;margin-top:0">Columnas requeridas:
+        <code>ruc_emisor, serie, numero, fecha_emision, monto</code></p>
       <div class="row">
         <input type="file" id="archivo" accept=".csv,.xlsx" />
         <button onclick="subirArchivo()">Validar y Descargar Reporte CSV</button>
@@ -71,6 +158,15 @@
   </div>
 
   <script>
+    document.getElementById('fecha').addEventListener('input', (e) => {
+      let v = e.target.value.replace(/\D/g, '').slice(0, 8);
+      if (v.length >= 5) {
+        v = `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}`;
+      } else if (v.length >= 3) {
+        v = `${v.slice(0, 2)}/${v.slice(2)}`;
+      }
+      e.target.value = v;
+    });
     async function cargar() {
       const cfg = await (await fetch('/api/config')).json();
       document.getElementById('receptor').value = cfg.ruc_receptor;
@@ -127,4 +223,5 @@
     cargar();
   </script>
 </body>
+
 </html>
